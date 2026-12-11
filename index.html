@@ -54,6 +54,7 @@ body.pen canvas{pointer-events:auto}
 <button id="bNext">اگلا ›</button>
 <button id="bPen">🖊 سرخ قلم</button>
 <button id="bClr">🧽 نشان مٹائیں</button>
+<button id="bSnd">🔊 آواز</button>
 <button id="bBk">💾 بیک اپ</button>
 </div>
 <div id="hint">اگلا صفحہ: اسکرین پر دائیں طرف سوائپ کریں • پچھلا: بائیں طرف</div>
@@ -89,8 +90,15 @@ function mk(i){
  l.append(f,b);book.append(l);L.push(l);
 }
 for(let i=0;i<=N;i++)mk(i);
+let AC,sndOn=true;try{sndOn=localStorage.getItem('ikd_snd')!=='0'}catch(e){}
+function snd(){if(!sndOn)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();
+const sr=AC.sampleRate,n=Math.floor(sr*.5),b=AC.createBuffer(1,n,sr),d=b.getChannelData(0);
+for(let i=0;i<n;i++){const x=i/n,env=Math.pow(Math.sin(Math.PI*Math.pow(x,.55)),2)*(1-x*.5),cr=Math.random()<.025?(Math.random()*2-1)*1.6:0;d[i]=((Math.random()*2-1)*.55+cr)*env}
+const s=AC.createBufferSource();s.buffer=b;const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=1400;const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=8000;const g=AC.createGain();g.gain.value=.4;s.connect(hp);hp.connect(lp);lp.connect(g);g.connect(AC.destination);s.start()}catch(e){}}
+addEventListener('pointerdown',()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}},{once:true});
+let last=0;
 function setDeg(i,d,anim){L[i].style.transition=anim?'':'none';L[i].style.transform='rotateY('+d+'deg)'}
-function render(){L.forEach((l,i)=>{const fl=i<cur;l.style.zIndex=fl?N+2+i:N+1-i;setDeg(i,fl?180:0,true)})}
+function render(){if(cur!==last){snd();last=cur}L.forEach((l,i)=>{const fl=i<cur;l.style.zIndex=fl?N+2+i:N+1-i;setDeg(i,fl?180:0,true)})}
 render();
 // restore drawings
 document.querySelectorAll('canvas').forEach(c=>{const d=S.d[c.dataset.i];if(d){const im=new Image();im.onload=()=>c.getContext('2d').drawImage(im,0,0);im.src=d}});
@@ -121,6 +129,7 @@ book.addEventListener('pointermove',e=>{if(!dr)return;const q=pt(e),x=cv.getCont
 const pend=()=>{if(!dr)return;dr=0;S.d[cv.dataset.i]=cv.toDataURL();save()};
 book.addEventListener('pointerup',pend);book.addEventListener('pointercancel',pend);
 bClr.onclick=()=>{if(cur<1)return;const c=L[cur].querySelector('canvas');c.getContext('2d').clearRect(0,0,600,900);delete S.d[cur];save()};
+const sb=()=>{bSnd.textContent=sndOn?'🔊 آواز':'🔇 آواز بند'};sb();bSnd.onclick=()=>{sndOn=!sndOn;try{localStorage.setItem('ikd_snd',sndOn?'1':'0')}catch(e){}sb();if(sndOn)snd()};
 // backup
 bBk.onclick=()=>{out.value=JSON.stringify(S);msg.textContent='';bk.classList.add('on')};
 cl.onclick=()=>bk.classList.remove('on');
